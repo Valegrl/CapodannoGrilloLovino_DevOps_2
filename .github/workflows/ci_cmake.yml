@@ -14,9 +14,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: 'recursive'   # Fetch Googletest submodule as well
-
-      - name: Import GoogleTest
-        run: git submodule update --init --recursive
       
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake build-essential
@@ -39,6 +36,8 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          submodules: 'recursive'   # Fetch Googletest submodule as well
 
       - name: Install Singularity build reqs
         run: |
