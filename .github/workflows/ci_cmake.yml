@@ -77,7 +77,7 @@ jobs:
           singularity run Singularity.sif --help
 
       - name: Upload SIF artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: singularity_image
           path: Singularity.sif
