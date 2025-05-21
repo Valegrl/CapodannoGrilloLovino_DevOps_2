@@ -1,0 +1,24 @@
+Bootstrap: docker
+From: ubuntu:22.04
+
+%post
+    # install build tools
+    apt-get update && \
+    apt-get install -y cmake build-essential git && \
+    rm -rf /var/lib/apt/lists/*
+
+    # build the convert_grayscale tool
+    cd /app
+    mkdir -p build
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+    cmake --build build --target convert_grayscale
+
+    # install binary into PATH
+    install -m 0755 build/convert_grayscale /usr/local/bin/convert_grayscale
+
+%files
+    . /app   # Copy source code into the container
+
+%runscript
+    # Execute the grayscale conversion program with provided arguments
+    exec /usr/local/bin/convert_grayscale "$@"

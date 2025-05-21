@@ -7,7 +7,7 @@ env:
   BUILD_TYPE: Release
 
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source code
@@ -29,3 +29,55 @@ jobs:
 
       - name: Run unit tests
         run: ctest --output-on-failure --test-dir build
+
+  singularity:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Singularity build reqs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            uuid-dev \
+            libseccomp-dev \
+            pkg-config \
+            squashfs-tools \
+            cryptsetup \
+            curl \
+            wget \
+            build-essential
+
+      - name: Install Go (for Singularity build)
+        run: |
+          export GOVERSION=1.17.3
+          wget -O /tmp/go.tgz https://dl.google.com/go/go${GOVERSION}.linux-amd64.tar.gz
+          sudo tar -C /usr/local -xzf /tmp/go.tgz
+          echo 'export PATH=$PATH:/usr/local/go/bin' >> $GITHUB_ENV
+
+      - name: Build & install Singularity
+        run: |
+          export VERSION=3.8.7
+          wget https://github.com/hpcng/singularity/releases/download/v${VERSION}/singularity-${VERSION}.tar.gz
+          tar -xzf singularity-${VERSION}.tar.gz
+          cd singularity-${VERSION}
+          ./mconfig --prefix=/usr/local
+          make -C builddir
+          sudo make -C builddir install
+          singularity --version
+
+      - name: Build Singularity image
+        run: |
+          sudo singularity build Singularity.sif Singularity.def
+
+      - name: Smoke-test container
+        run: |
+          singularity run Singularity.sif --help
+
+      - name: Upload SIF artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: singularity_image
+          path: Singularity.sif
