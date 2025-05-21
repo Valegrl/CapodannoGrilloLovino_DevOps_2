@@ -74,10 +74,12 @@ jobs:
         run: |
           sudo singularity build Singularity.sif Singularity.def
 
+      # Runs the Singularity image
       - name: Smoke-test container
         run: |
-          singularity run Singularity.sif --help
+          singularity run Singularity.sif img/input img/output Lightness
 
+      # Saves the Singularity image as an artifact
       - name: Upload SIF artifact
         uses: actions/upload-artifact@v4
         with:
