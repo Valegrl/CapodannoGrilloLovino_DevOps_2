@@ -85,3 +85,31 @@ jobs:
         with:
           name: singularity_image
           path: Singularity.sif
+
+  cluster:
+    needs: singularity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: 'recursive'   # Fetch Googletest submodule as well
+
+      - name: Download SIF container
+        uses: actions/download-artifact@v4.1.7
+        with:
+          name: singularity-container
+
+      - name: Prepare the zip file to send
+        run: |
+          sudo apt install zip && \
+          zip -9 -r SE4HPC_project_part2.zip img/input img/output Singularity.sif 
+
+      - name: Send files to the cluster
+        env:
+          CLUSTER_SSH: ${{ secrets.CLUSTER_USERNAME }}@${{ secrets.CLUSTER_HOST }}
+        run: |
+          sudo apt install -y sshpass && \
+          echo ${{ secrets.CLUSTER_PSW }} > psw.txt && \
+          sshpass -f ./psw.txt rsync -PravzHS -e "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" job.sh $CLUSTER_SSH:.
+          sshpass -f ./psw.txt rsync -PravzHS -e "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" SE4HPC_project_part2.zip $CLUSTER_SSH:.
