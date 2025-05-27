@@ -134,7 +134,7 @@ jobs:
           # Add host key using the same hostname we'll connect to
           ssh-keyscan -t rsa "$HOSTNAME" >> ~/.ssh/known_hosts
           
-          # Copy files to cluster
+          # Copy files to the cluster
           sshpass -e scp -r SE4HPC_project_part2.zip "$CLUSTER_SSH":~/
           
           # Clean up known_hosts entry (optional, for security)
