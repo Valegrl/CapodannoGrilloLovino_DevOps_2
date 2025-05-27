@@ -127,11 +127,12 @@ jobs:
           chmod 700 ~/.ssh
           touch ~/.ssh/known_hosts
           ssh-keyscan -t rsa login.g100.cineca.it >> ~/.ssh/known_hosts
-          sshpass -e scp -r to_send CLUSTER_SSH:~/
+          sshpass -e scp -r SE4HPC_project_part2.zip CLUSTER_SSH:~/
           ssh-keygen -f "/home/runner/.ssh/known_hosts" -R "login.g100.cineca.it"
           sshpass -e ssh -o StrictHostKeyChecking=no -tt CLUSTER_SSH << 'EOF'
-          chmod +x to_send/job.sh 
-          sbatch to_send/job.sh && sleep 30 && cat out/*.out out/*.err
-          squeue --me
+          unzip SE4HPC_project_part2.zip
+          # chmod +x /job.sh 
+          # sbatch to_send/job.sh && sleep 30 && cat out/*.out out/*.err
+          # squeue --me
           exit      
           EOF
