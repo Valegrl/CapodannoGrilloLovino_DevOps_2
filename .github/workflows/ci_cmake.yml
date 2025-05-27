@@ -121,18 +121,30 @@ jobs:
       - name: Send files to the cluster
         env:
           CLUSTER_SSH: ${{ secrets.CLUSTER_USERNAME }}@${{ secrets.CLUSTER_HOST }}
-          SSHPASS: ${{ secrets.SSHGALILEO }}
+          SSHPASS: ${{ secrets.CLUSTER_PSW }}
         run: |
-          mkdir ~/.ssh
+          # Create SSH directory and set permissions
+          mkdir -p ~/.ssh
           chmod 700 ~/.ssh
           touch ~/.ssh/known_hosts
-          ssh-keyscan -t rsa login.g100.cineca.it >> ~/.ssh/known_hosts
-          sshpass -e scp -r SE4HPC_project_part2.zip mcapodanlogin.g100.cineca.it:~/
-          ssh-keygen -f "/home/runner/.ssh/known_hosts" -R "login.g100.cineca.it"
-          sshpass -e ssh -o StrictHostKeyChecking=no -tt mcapodanlogin.g100.cineca.it << 'EOF'
+          
+          # Extract hostname from CLUSTER_SSH for consistency
+          HOSTNAME=$(echo "$CLUSTER_SSH" | cut -d'@' -f2)
+          
+          # Add host key using the same hostname we'll connect to
+          ssh-keyscan -t rsa "$HOSTNAME" >> ~/.ssh/known_hosts
+          
+          # Copy files to cluster
+          sshpass -e scp -r SE4HPC_project_part2.zip "$CLUSTER_SSH":~/
+          
+          # Clean up known_hosts entry (optional, for security)
+          ssh-keygen -f "/home/runner/.ssh/known_hosts" -R "$HOSTNAME"
+          
+          # Execute commands on cluster
+          sshpass -e ssh -o StrictHostKeyChecking=no -tt "$CLUSTER_SSH" << 'EOF'
           unzip SE4HPC_project_part2.zip
-          # chmod +x /job.sh 
-          # sbatch to_send/job.sh && sleep 30 && cat out/*.out out/*.err
+          # chmod +x job.sh 
+          # sbatch job.sh && sleep 30 && cat out/*.out out/*.err
           # squeue --me
           exit      
           EOF
