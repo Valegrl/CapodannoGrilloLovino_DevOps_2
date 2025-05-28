@@ -118,52 +118,60 @@ jobs:
           sudo apt install zip && \
           zip -9 -r SE4HPC_project_part2.zip img/input img/output Singularity.sif 
           
-      - name: Install step CLI
-        run: |
-          wget https://dl.step.sm/gh-release/cli/docs-cli-install/v0.25.0/step-cli_0.25.0_amd64.deb
-          sudo dpkg -i step-cli_0.25.0_amd64.deb
+      - name: Install expect
+        run: sudo apt-get update && sudo apt-get install -y expect
 
-      - name: Setup SSH certificate
-        env:
-          STEP_EMAIL: ${{ secrets.STEP_MAIL }}
-          CLUSTER_HOST: ${{ secrets.CLUSTER_HOST }}
-          CLUSTER_USERNAME: ${{ secrets.CLUSTER_USERNAME }}
+      - name: Setup SSH certificate from secrets
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
           
-          # Generate SSH certificate using step
-          # Note: This might require interactive input or pre-configured provisioner
-          step ssh certificate "$STEP_MAIL" --provisioner cineca-hpc ~/.ssh/cineca_key
+          # Write certificate files from secrets
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/cineca_key
+          echo "${{ secrets.SSH_PUBLIC_KEY }}" > ~/.ssh/cineca_key.pub
+          echo "${{ secrets.SSH_CERTIFICATE }}" > ~/.ssh/cineca_key-cert.pub
           
           # Set proper permissions
           chmod 600 ~/.ssh/cineca_key
           chmod 644 ~/.ssh/cineca_key.pub ~/.ssh/cineca_key-cert.pub
           
           # Add host to known_hosts
-          ssh-keyscan -t rsa "$CLUSTER_HOST" >> ~/.ssh/known_hosts
+          ssh-keyscan -t rsa ${{ secrets.CLUSTER_HOST }} >> ~/.ssh/known_hosts
 
       - name: Send files to cluster and execute
         env:
           CLUSTER_USER: ${{ secrets.CLUSTER_USERNAME }}
           CLUSTER_HOST: ${{ secrets.CLUSTER_HOST }}
+          SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
         run: |
-          # Copy files to cluster using certificate
-          scp -i ~/.ssh/cineca_key -r SE4HPC_project_part2.zip ${CLUSTER_USER}@${CLUSTER_HOST}:~/
-          
-          # Execute commands on cluster
-          ssh -i ~/.ssh/cineca_key -o StrictHostKeyChecking=no -tt ${CLUSTER_USER}@${CLUSTER_HOST} << 'EOF'
-          unzip -o SE4HPC_project_part2.zip
-          # Add your SLURM commands here
-          # chmod +x job.sh 
-          # sbatch job.sh && sleep 30 && cat out/*.out out/*.err
-          # squeue --me
-          exit
+          # Create expect script for scp
+          cat > scp_script.exp << 'EOF'
+          #!/usr/bin/expect -f
+          set timeout 30
+          spawn scp -i ~/.ssh/cineca_key -r SE4HPC_project_part2.zip $env(CLUSTER_USER)@$env(CLUSTER_HOST):~/
+          expect "Enter passphrase for key"
+          send "$env(SSH_PASSPHRASE)\r"
+          expect eof
           EOF
-
-      - name: Cleanup SSH keys
-        if: always()
-        run: |
-          rm -f ~/.ssh/cineca_key ~/.ssh/cineca_key.pub ~/.ssh/cineca_key-cert.pub
+          
+          chmod +x scp_script.exp
+          ./scp_script.exp
+          
+          # Create expect script for ssh
+          cat > ssh_script.exp << 'EOF'
+          #!/usr/bin/expect -f
+          set timeout 30
+          spawn ssh -i ~/.ssh/cineca_key -o StrictHostKeyChecking=no -tt $env(CLUSTER_USER)@$env(CLUSTER_HOST)
+          expect "Enter passphrase for key"
+          send "$env(SSH_PASSPHRASE)\r"
+          expect "$ "
+          send "unzip -o SE4HPC_project_part2.zip\r"
+          expect "$ "
+          send "exit\r"
+          expect eof
+          EOF
+          
+          chmod +x ssh_script.exp
+          ./ssh_script.exp
           
       
