@@ -169,7 +169,7 @@ jobs:
           expect "$ "
           send "module load singularity"
           expect "$ "
-          send "singularity run Singularity.sif"
+          send "singularity run singularity.sif img/input . Lightness"
           expect "$ "
           send "exit\r"
           expect eof
