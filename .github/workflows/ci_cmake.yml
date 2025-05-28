@@ -167,7 +167,8 @@ jobs:
           expect "$ "
           send "unzip -o SE4HPC_project_part2.zip\r"
           expect "$ "
-          send "module load singularity\r"
+          # load module and redirect output to dev/null
+          send "module load singularity > /dev/null 2>&1 \r"
           expect "$ "
           send "singularity run singularity.sif img/input . Lightness\r"
           expect "$ "
