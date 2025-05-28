@@ -116,7 +116,7 @@ jobs:
       - name: Prepare the zip file to send
         run: |
           sudo apt install zip && \
-          zip -9 -r SE4HPC_project_part2.zip img/input img/output Singularity.sif 
+          zip -9 -r SE4HPC_project_part2.zip img/input img/output Singularity.sif job.sh
           
       - name: Install expect
         run: sudo apt-get update && sudo apt-get install -y expect
