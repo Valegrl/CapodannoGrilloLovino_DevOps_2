@@ -21,4 +21,4 @@ From: ubuntu:22.04
 
 %runscript
     # Execute the grayscale conversion program with provided arguments
-    ./convert_grayscale /img/ . Average
+    exec /usr/local/bin/convert_grayscale "$@"
