@@ -8,4 +8,7 @@
 #SBATCH --output=output.txt       ## Stdout
 #SBATCH --error=error.txt         ## Stderr
 
+# Redundant but checks if already loaded
+module load singularity
+
 singularity run Singularity.sif img/input . Lightness
