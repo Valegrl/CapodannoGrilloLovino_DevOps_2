@@ -118,6 +118,14 @@ jobs:
           sudo apt install zip && \
           zip -9 -r SE4HPC_project_part2.zip img/input img/output Singularity.sif job.sh
           
+      # MAIN IDEA BEHIND THE FOLLOWING CLUSTER ACCESS:
+      #   1. Create a 12-hour temp certificate using Smallstep on an external device.
+      #   2. Upload the public key, secret key, certificate, and passkey to GitHub secrets.
+      #   3. Create the key files on the runner to enable authentication.
+      #   4. Install and use the expect program to automate the transfer of files and login because it's able to interact 
+      #      with the terminal
+      # TODO: If possible, make the workflow lighter and remove unnecessary steps.
+      
       - name: Install expect
         run: sudo apt-get update && sudo apt-get install -y expect
 
