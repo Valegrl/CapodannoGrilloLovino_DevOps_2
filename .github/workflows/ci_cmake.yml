@@ -3,7 +3,7 @@ name: CI CMake for image conversion
 on: [push, pull_request]
 
 env:
-  # Customize the CMake build type here (Release, Debug, RelWithDebInfo, etc.)
+  # Customize the CMake build type here (Release, Debug, RelWithDebInfo,etc.)
   BUILD_TYPE: Release
 
 jobs:
@@ -116,13 +116,75 @@ jobs:
       - name: Prepare the zip file to send
         run: |
           sudo apt install zip && \
-          zip -9 -r SE4HPC_project_part2.zip img/input img/output Singularity.sif 
+          zip -9 -r SE4HPC_project_part2.zip img/input img/output Singularity.sif job.sh
+          
+      # MAIN IDEA BEHIND THE FOLLOWING CLUSTER ACCESS:
+      #   1. Create a 12-hour temp certificate using Smallstep on an external device.
+      #   2. Upload the public key, secret key, certificate, and passkey to GitHub secrets.
+      #   3. Create the key files on the runner to enable authentication.
+      #   4. Install and use the expect program to automate the transfer of files and login because it's able to interact 
+      #      with the terminal
+      # TODO: If possible, make the workflow lighter and remove unnecessary steps.
+      
+      - name: Install expect
+        run: sudo apt-get update && sudo apt-get install -y expect
 
-      - name: Send files to the cluster
-        env:
-          CLUSTER_SSH: ${{ secrets.CLUSTER_USERNAME }}@${{ secrets.CLUSTER_HOST }}
+      - name: Setup SSH certificate from secrets
         run: |
-          sudo apt install -y sshpass && \
-          echo ${{ secrets.CLUSTER_PSW }} > psw.txt && \
-          sshpass -f ./psw.txt rsync -PravzHS -e "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" job.sh $CLUSTER_SSH:.
-          sshpass -f ./psw.txt rsync -PravzHS -e "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" SE4HPC_project_part2.zip $CLUSTER_SSH:.
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          
+          # Write certificate files from secret
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/cineca_key
+          echo "${{ secrets.SSH_PUBLIC_KEY }}" > ~/.ssh/cineca_key.pub
+          echo "${{ secrets.SSH_CERTIFICATE }}" > ~/.ssh/cineca_key-cert.pub
+          
+          # Set proper permissions
+          chmod 600 ~/.ssh/cineca_key
+          chmod 644 ~/.ssh/cineca_key.pub ~/.ssh/cineca_key-cert.pub
+          
+          # Add host to known_hosts
+          ssh-keyscan -t rsa ${{ secrets.CLUSTER_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Send files to cluster and execute
+        env:
+          CLUSTER_USER: ${{ secrets.CLUSTER_USERNAME }}
+          CLUSTER_HOST: ${{ secrets.CLUSTER_HOST }}
+          SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
+        run: |
+          # Create expect script for scp
+          cat > scp_script.exp << 'EOF'
+          #!/usr/bin/expect -f
+          set timeout 30
+          spawn scp -i ~/.ssh/cineca_key -r SE4HPC_project_part2.zip $env(CLUSTER_USER)@$env(CLUSTER_HOST):~/
+          expect "Enter passphrase for key"
+          send "$env(SSH_PASSPHRASE)\r"
+          expect eof
+          EOF
+          
+          chmod +x scp_script.exp
+          ./scp_script.exp
+          
+          # Create expect script for ssh
+          cat > ssh_script.exp << 'EOF'
+          #!/usr/bin/expect -f
+          set timeout 30
+          spawn ssh -i ~/.ssh/cineca_key -o StrictHostKeyChecking=no -tt $env(CLUSTER_USER)@$env(CLUSTER_HOST)
+          expect "Enter passphrase for key"
+          send "$env(SSH_PASSPHRASE)\r"
+          expect "$ "
+          send "unzip -o SE4HPC_project_part2.zip\r"
+          expect "$ "
+          # load module and redirect output to dev/null
+          send "module load singularity > /dev/null 2>&1 \r"
+          expect "$ "
+          send "sbatch job.sh && sleep 20\r"
+          expect "$ "
+          send "exit\r"
+          expect eof
+          EOF
+          
+          chmod +x ssh_script.exp
+          ./ssh_script.exp
+          
+      
