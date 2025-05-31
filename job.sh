@@ -25,4 +25,4 @@
 ## Redundant but checks if already loaded
 module load singularity
 
-singularity run Singularity.sif img/input . Lightness
+singularity run Singularity.sif img/input img/output Lightness
