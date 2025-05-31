@@ -101,7 +101,7 @@ jobs:
       # Runs the Singularity image
       - name: Smoke-test container
         run: |
-          singularity run Singularity.sif img/input img/output Lightness
+          singularity run Singularity.sif data/input data/output Lightness
 
       # Saves the Singularity image as an artifact
       - name: Upload SIF artifact
@@ -130,7 +130,7 @@ jobs:
       - name: Prepare the zip file to send
         run: |
           sudo apt install zip && \
-          zip -9 -r SE4HPC_project_part2.zip img/input img/output Singularity.sif job.sh
+          zip -9 -r SE4HPC_project_part2.zip data/input data/output Singularity.sif job.sh
           
       # MAIN IDEA BEHIND THE FOLLOWING CLUSTER ACCESS:
       #   1. Create a 12-hour temp certificate using Smallstep on an external device.
