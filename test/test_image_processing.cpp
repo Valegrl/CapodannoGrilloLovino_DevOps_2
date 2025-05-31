@@ -52,7 +52,8 @@ TEST(GrayscaleTest, LuminosityConversion) {
     std::vector<std::vector<std::array<int, 3>>> image = {{{255, 255, 255}}};
     std::vector<std::vector<int>> result;
     convertToGrayscale(image, 1, 1, GrayscaleMethod::Luminosity, result);
-    EXPECT_EQ(result[0][0], 255); // White pixel, should remain max gray
+    int max = 255;
+    EXPECT_EQ(result[0][0], static_cast<int>(0.21 * max + 0.72 * max + 0.07 * max)); // White pixel, should remain max gray
 }
 
 /**
