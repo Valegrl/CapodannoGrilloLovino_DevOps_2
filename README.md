@@ -56,7 +56,7 @@ Although the core CI logic was familiar, put together caches, artifacts, job dep
 * **Cluster access (OTP verification & expiring certificates).**
 Accessing the HPC cluster required a short-lived SSH certificate issued via an OTP-protected workflow. Managing the certificate chain, automating `scp`/`ssh` with `expect`, and guarding against expiration windows was non-trivial. We manage this issue reading at both the cluster security docs and Smallstep’s examples.
 
-* **Resolution test method ambiguity**
+* **Resolution test method ambiguity.**
 The resolution test method had changed compared to the original repository. The previously working method was removed, but a broken reference remained (now pointing to the working method) causing confusion. Our own test cases depended on both the old implementation and the previous method name. Given this inconsistency, we opted to report only the provided test cases. We deliberately avoided replicating them by hardcoding expected values, as this is considered bad practice and goes against good testing principles.
 
 
