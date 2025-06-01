@@ -120,6 +120,7 @@ After the container is proven, the workflow:
    | `SSH_PASSPHRASE`   | Passphrase protecting the private key                |
    | `CLUSTER_USERNAME` | Your cluster login                                   |
    | `CLUSTER_HOST`     | Cluster front-end hostname                           |
+   | `CLUSTER_PSW`     | Cluster front-end password                           |
 
 5. Uses **`scp`** (wrapped by an expect script) to upload the ZIP.
 
