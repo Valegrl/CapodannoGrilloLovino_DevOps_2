@@ -1,3 +1,5 @@
+#!/bin/bash
+
 ## Copyright 2025 Valegrl
 ##
 ## Licensed under the Apache License, Version 2.0 (the "License");
@@ -12,15 +14,13 @@
 ## See the License for the specific language governing permissions and
 ## limitations under the License.
 
-#!/bin/bash
-
-#SBATCH --job-name=run-Singularity-container                        # Job name
-#SBATCH --cpus-per-task=1                                           # Set the number of CORES per task
-#SBATCH --nodes=1                                                   # number of nodes
-#SBATCH --ntasks=1                                                  # number of tasks
-#SBATCH --time=00:10:00                                             # Set a limit on the total run time
-#SBATCH --output=output.txt       ## Stdout
-#SBATCH --error=error.txt         ## Stderr
+#SBATCH --job-name=run-Singularity-container                      
+#SBATCH --cpus-per-task=1                                           
+#SBATCH --nodes=1                                                   
+#SBATCH --ntasks=1                                                 
+#SBATCH --time=00:10:00                                             
+#SBATCH --output=out%j.out       ## Stdout
+#SBATCH --error=err%j.err        ## Stderr
 
 ## Redundant but checks if already loaded
 module load singularity

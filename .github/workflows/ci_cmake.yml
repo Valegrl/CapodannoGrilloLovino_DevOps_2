@@ -192,7 +192,7 @@ jobs:
           # load module and redirect output to dev/null
           send "module load singularity > /dev/null 2>&1 \r"
           expect "$ "
-          send "sbatch job.sh && sleep 20\r"
+          send "sbatch job.sh && sleep 20 && cat *.out *.err\r"
           expect "$ "
           send "exit\r"
           expect eof
